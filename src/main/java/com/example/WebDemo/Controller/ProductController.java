@@ -1,0 +1,87 @@
+package com.example.WebDemo.Controller;
+
+import com.example.WebDemo.Model.Product;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import com.example.WebDemo.Service.*;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
+import java.util.List;
+
+@RestController
+@CrossOrigin
+@RequestMapping("/api")
+public class ProductController {
+    @Autowired
+    ProductService productService;
+
+    @GetMapping("/products")
+    public ResponseEntity<List<Product>> products(){
+        return new ResponseEntity<>(productService.getProducts(), HttpStatus.OK);
+    }
+    @GetMapping("/product/{id}")
+    public ResponseEntity<Product> productByID(@PathVariable int id){
+        Product product= productService.getProductByID(id);
+        if(product==null){
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+        }
+        else {
+            return new ResponseEntity<>(product,HttpStatus.OK);
+        }
+    }
+    @PostMapping("/product")
+    public ResponseEntity<?> addProduct(@RequestPart Product product, @RequestPart MultipartFile imageFile){
+        System.out.println("product1");
+        try{
+            Product product1=productService.addProduct(product,imageFile);
+            System.out.println(product1);
+            return new ResponseEntity<>(product1,HttpStatus.OK);
+        }catch (Exception e){
+            return new ResponseEntity<>(e.getMessage(),HttpStatus.NOT_FOUND);
+        }
+    }
+    @GetMapping("/product/{productId}/image")
+    public ResponseEntity<byte[]> getImageById(@PathVariable int productId){
+        Product product = productService.getProductByID(productId);
+        byte[] imageFile = product.getImageData();
+        return ResponseEntity.ok()
+                .contentType(MediaType.valueOf(product.getImageType()))
+                .body(imageFile);
+    }
+
+    @PutMapping("/product/{id}")
+    public ResponseEntity<String> updateProduct(@PathVariable int id,@RequestPart Product product, @RequestPart MultipartFile imageFile){
+        Product product1= null;
+        try {
+            product1 = productService.updateProduct(id,product,imageFile);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        if (product1==null){
+            return new ResponseEntity<>("Failed to upload", HttpStatus.BAD_REQUEST);
+        }else {
+            return new ResponseEntity<>("Updated",HttpStatus.OK);
+        }
+    }
+    @DeleteMapping("/product/{id}")
+    public ResponseEntity<String> deleteProduct(@PathVariable int id){
+        Product product = productService.getProductByID(id);
+        if (product!=null){
+            productService.deleteProduct(id);
+            return new ResponseEntity<>("Deleted",HttpStatus.OK);
+        }
+        else {
+            return new ResponseEntity<>("Faild to delete",HttpStatus.BAD_REQUEST);
+        }
+    }
+    @GetMapping("/products/search")
+    public ResponseEntity<List<Product>> searchProducts(@RequestParam String keyword){
+        if(keyword==null) System.out.println("KEYWORD IS NULL");;
+        List<Product> products = productService.searchProducts(keyword);
+        return new ResponseEntity<>(products,HttpStatus.OK);
+    }
+}
